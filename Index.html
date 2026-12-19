@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>حساب الحانوت</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap');
+    body {
+      font-family: 'Cairo', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-slide-up { animation: slideUp 0.25s ease-out; }
+  </style>
+</head>
+<body class="bg-slate-950 text-white min-h-screen pb-24">
+
+  <!-- Storage Warning Banner (Hidden unless storage is blocked) -->
+  <div id="storageWarning" class="hidden bg-amber-500/20 border-b border-amber-500/40 px-4 py-2 text-center text-xs text-amber-300 font-bold">
+    ⚠️ المتصفح يقيّد الحفظ الدائم. افتح الرابط في Chrome أو استخدم النسخة الاحتياطية من الإعدادات ⚙️.
+  </div>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80 px-4 py-3.5">
+    <div class="max-w-md mx-auto flex items-center justify-between">
+      <div>
+        <h1 class="text-lg font-extrabold text-white">حساب الحانوت</h1>
+        <p class="text-[11px] text-slate-400">نظام الرصيد التراكمي</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="exportSummaryBtn" title="نسخ ملخص للواتساب"
+          class="w-10 h-10 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center text-lg hover:bg-slate-800 active:scale-95 transition">
+          📋
+        </button>
+        <button id="openSettingsBtn" title="الإعدادات والنسخ الاحتياطي"
+          class="w-10 h-10 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center text-lg hover:bg-slate-800 active:scale-95 transition">
+          ⚙️
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-md mx-auto px-4 pt-4 space-y-4">
+
+    <!-- Balance Card -->
+    <section class="relative overflow-hidden rounded-3xl bg-slate-900 border border-slate-800 p-5 text-center shadow-xl">
+      <div id="balanceGlow" class="absolute -top-12 -left-12 w-36 h-36 rounded-full blur-3xl opacity-20 bg-slate-500 transition-colors duration-500 pointer-events-none"></div>
+
+      <p class="text-xs font-semibold text-slate-400">الرصيد الصافي الحالي</p>
+      <div class="mt-1 flex items-baseline justify-center gap-1.5" dir="ltr">
+        <span id="netBalanceValue" class="text-4xl font-extrabold tracking-tight">0</span>
+        <span class="text-sm font-bold text-slate-400">دج</span>
+      </div>
+
+      <div id="balanceStatusBadge" class="mt-2.5 inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-bold border border-slate-600 bg-slate-800 text-slate-300">
+        <span id="balanceStatusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+        <span id="balanceStatusText">الحساب صافي</span>
+      </div>
+
+      <!-- Income / Expense totals -->
+      <div class="mt-5 grid grid-cols-2 gap-3 pt-4 border-t border-slate-800/80">
+        <div class="rounded-2xl bg-slate-950/60 p-3 border border-slate-800/60">
+          <p class="text-[11px] text-slate-400">مجموع المدخول (لك)</p>
+          <p class="mt-0.5 text-base font-extrabold text-emerald-400" dir="ltr">
+            +<span id="totalIncomeValue">0</span> دج
+          </p>
+        </div>
+        <div class="rounded-2xl bg-slate-950/60 p-3 border border-slate-800/60">
+          <p class="text-[11px] text-slate-400">مجموع المخروج (عليك)</p>
+          <p class="mt-0.5 text-base font-extrabold text-rose-400" dir="ltr">
+            -<span id="totalExpenseValue">0</span> دج
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Actions -->
+    <section class="space-y-2.5">
+      <button id="quickWorkdayBtn"
+        class="w-full py-3.5 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] transition font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-indigo-950/50">
+        <span>➕ تسجيل يوم عمل</span>
+        <span class="px-2 py-0.5 rounded-lg bg-white/15 text-xs" dir="ltr">
+          <span id="btnDailyWageLabel">1,200</span> دج
+        </span>
+      </button>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="openIncomeModalBtn"
+          class="py-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-bold text-sm hover:bg-emerald-500/20 active:scale-[0.98] transition">
+          ↗ مدخول / مكافأة
+        </button>
+        <button id="openExpenseModalBtn"
+          class="py-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-400 font-bold text-sm hover:bg-rose-500/20 active:scale-[0.98] transition">
+          ↙ سحب / تسبيقة
+        </button>
+      </div>
+    </section>
+
+    <!-- Transactions Header & Filters -->
+    <section class="space-y-3 pt-1">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <h2 class="text-sm font-extrabold text-white">سجل الحركات</h2>
+          <span id="txCountBadge" class="px-2 py-0.5 rounded-full bg-slate-800 text-[11px] font-bold text-slate-300">0</span>
+        </div>
+
+        <div class="flex items-center gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
+          <button data-filter="all" class="filter-pill px-2.5 py-1 rounded-lg text-xs font-bold transition bg-slate-700 text-white">الكل</button>
+          <button data-filter="income" class="filter-pill px-2.5 py-1 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white">مدخول</button>
+          <button data-filter="expense" class="filter-pill px-2.5 py-1 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white">مخروج</button>
+        </div>
+      </div>
+
+      <!-- Empty State -->
+      <div id="emptyState" class="rounded-2xl bg-slate-900/50 border border-dashed border-slate-800 py-10 px-4 text-center">
+        <p class="text-3xl mb-2">📒</p>
+        <p class="text-sm font-bold text-slate-300">مازالك ما سجلت حتى حركة</p>
+        <p class="text-xs text-slate-500 mt-1">اضغط على "تسجيل يوم عمل" أو أضف سحباً للبدء</p>
+      </div>
+
+      <!-- List -->
+      <div id="transactionsList" class="hidden space-y-2.5"></div>
+    </section>
+
+  </main>
+
+  <!-- Add Transaction Modal -->
+  <div id="txModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm items-end sm:items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-3xl bg-slate-900 border border-slate-800 p-5 space-y-4 animate-slide-up">
+      <div class="flex items-center justify-between">
+        <h3 id="txModalTitle" class="text-base font-extrabold">إضافة حركة</h3>
+        <button id="closeTxModalBtn" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-400 hover:text-white">×</button>
+      </div>
+
+      <form id="txForm" class="space-y-3.5">
+        <input type="hidden" id="txType" value="expense" />
+
+        <div>
+          <label class="block text-xs font-bold text-slate-400 mb-1">المبلغ (دج)</label>
+          <input id="txAmount" type="number" min="1" step="any" required placeholder="مثال: 500"
+            class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3.5 py-3 text-base font-bold text-white focus:outline-none focus:border-indigo-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-400 mb-1">البيان / السبب</label>
+          <input id="txNote" type="text" required placeholder="مثال: قهوة، تسبيقة..."
+            class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3.5 py-3 text-sm text-white focus:outline-none focus:border-indigo-500" />
+          <div id="quickChipsContainer" class="flex flex-wrap gap-1.5 mt-2"></div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-400 mb-1">التاريخ</label>
+          <input id="txDate" type="date" required
+            class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3.5 py-3 text-sm text-white focus:outline-none focus:border-indigo-500" />
+        </div>
+
+        <button id="txSubmitBtn" type="submit"
+          class="w-full py-3.5 rounded-2xl font-bold text-white text-base transition active:scale-[0.98] shadow-lg bg-rose-600 hover:bg-rose-500">
+          حفظ الحركة
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm items-end sm:items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-3xl bg-slate-900 border border-slate-800 p-5 space-y-4 animate-slide-up max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold">الإعدادات والنسخ الاحتياطي</h3>
+        <button id="closeSettingsModalBtn" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-400 hover:text-white">×</button>
+      </div>
+
+      <!-- Daily Wage -->
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-400 mb-1">الأجرة اليومية الافتراضية (دج)</label>
+          <input id="dailyWageInput" type="number" min="1" step="any"
+            class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3.5 py-3 text-base font-bold text-white focus:outline-none focus:border-indigo-500" />
+        </div>
+        <button id="saveDailyWageBtn"
+          class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-bold text-sm transition active:scale-[0.98]">
+          حفظ الأجرة اليومية
+        </button>
+      </div>
+
+      <!-- Backup & Restore -->
+      <div class="pt-3 border-t border-slate-800 space-y-2.5">
+        <p class="text-xs font-bold text-slate-400">حماية البيانات (نسخة احتياطية)</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="backupDownloadBtn"
+            class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-emerald-400 transition">
+            📥 تنزيل نسخة
+          </button>
+          <button id="backupCopyBtn"
+            class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-sky-400 transition">
+            📄 نسخ الكود
+          </button>
+        </div>
+        <label class="block w-full text-center py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-amber-300 cursor-pointer transition">
+          📤 استرجاع من ملف نسخة
+          <input id="backupFileInput" type="file" accept=".json,application/json" class="hidden" />
+        </label>
+        <p id="storageStatusText" class="text-[11px] text-slate-500 text-center"></p>
+      </div>
+
+      <!-- Clear All -->
+      <div class="pt-3 border-t border-slate-800">
+        <button id="clearAllDataBtn"
+          class="w-full py-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 hover:bg-rose-500/20 font-bold text-sm transition">
+          مسح جميع الحركات
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-slate-900 border border-slate-800 p-5 space-y-4 text-center animate-slide-up">
+      <h3 id="confirmTitle" class="text-base font-extrabold text-white">تأكيد</h3>
+      <p id="confirmMessage" class="text-sm text-slate-400"></p>
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button id="confirmCancelBtn" class="py-2.5 rounded-xl bg-slate-800 text-slate-300 font-bold text-sm hover:bg-slate-700">إلغاء</button>
+        <button id="confirmOkBtn" class="py-2.5 rounded-xl bg-rose-600 text-white font-bold text-sm hover:bg-rose-500">تأكيد</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-800 border border-slate-700 shadow-2xl text-sm font-bold text-white whitespace-nowrap">
+    <span id="toastIcon">✅</span>
+    <span id="toastText"></span>
+  </div>
+
+  <script>
+    // Constants & State
+    const STORAGE_TX_KEY = 'shop_tracker_transactions_v2';
+    const STORAGE_WAGE_KEY = 'shop_tracker_daily_wage_v2';
+    const IDB_NAME = 'HanoutTrackerDB';
+    const IDB_STORE = 'data';
+
+    let transactions = [];
+    let dailyWage = 1200;
+    let currentFilter = 'all';
+    let confirmCallback = null;
+    let storageMode = 'memory';
+
+    const QUICK_NOTES = {
+      income: ['يومية عمل', 'مكافأة', 'ساعات إضافية', 'أخرى'],
+      expense: ['مصروف', 'قهوة', 'أكل', 'نقل', 'تسبيقة', 'شراء', 'أخرى']
+    };
+
+    const $ = id => document.getElementById(id);
+    const transactionsList = $('transactionsList');
+    const emptyState = $('emptyState');
+    const txModal = $('txModal');
+    const settingsModal = $('settingsModal');
+    const confirmModal = $('confirmModal');
+
+    // -------- Dual Storage Engine (localStorage + IndexedDB fallback) --------
+    function canUseLocalStorage() {
+      try {
+        const testKey = '__ls_test__';
+        localStorage.setItem(testKey, '1');
+        localStorage.removeItem(testKey);
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function openIDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) return reject(new Error('No IndexedDB'));
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = e => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function idbSet(key, value) {
+      const db = await openIDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(value, key);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function idbGet(key) {
+      const db = await openIDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, 'readonly');
+        const req = tx.objectStore(IDB_STORE).get(key);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveData() {
+      let saved = false;
+      const payloadTx = JSON.stringify(transactions);
+      const payloadWage = String(dailyWage);
+
+      // 1) Try localStorage
+      if (canUseLocalStorage()) {
+        try {
+          localStorage.setItem(STORAGE_TX_KEY, payloadTx);
+          localStorage.setItem(STORAGE_WAGE_KEY, payloadWage);
+          storageMode = 'localStorage';
+          saved = true;
+        } catch (e) {
+          console.warn('localStorage save failed:', e);
+        }
+      }
+
+      // 2) Also mirror to IndexedDB for extra durability
+      try {
+        await idbSet(STORAGE_TX_KEY, transactions);
+        await idbSet(STORAGE_WAGE_KEY, dailyWage);
+        if (!saved) storageMode = 'IndexedDB';
+        saved = true;
+      } catch (e) {
+        console.warn('IndexedDB save failed:', e);
+      }
+
+      updateStorageUI(saved);
+      if (!saved) {
+        showToast('تعذر الحفظ التلقائي، حمّل نسخة احتياطية', '⚠️');
+      }
+      return saved;
+    }
+
+    async function loadData() {
+      let loaded = false;
+
+      // 1) Try localStorage
+      if (canUseLocalStorage()) {
+        try {
+          const savedTx = localStorage.getItem(STORAGE_TX_KEY);
+          const savedWage = localStorage.getItem(STORAGE_WAGE_KEY);
+          if (savedTx) {
+            const parsed = JSON.parse(savedTx);
+            if (Array.isArray(parsed)) transactions = parsed;
+            loaded = true;
+          }
+          if (savedWage !== null) {
+            const wage = Number(savedWage);
+            if (Number.isFinite(wage) && wage > 0) dailyWage = wage;
+          }
+          storageMode = 'localStorage';
+        } catch (e) {
+          console.warn('localStorage load failed:', e);
+        }
+      }
+
+      // 2) Fallback to IndexedDB if nothing loaded yet
+      if (!loaded) {
+        try {
+          const idbTx = await idbGet(STORAGE_TX_KEY);
+          const idbWage = await idbGet(STORAGE_WAGE_KEY);
+          if (Array.isArray(idbTx)) {
+            transactions = idbTx;
+            loaded = true;
+          }
+          if (idbWage !== undefined && Number.isFinite(Number(idbWage)) && Number(idbWage) > 0) {
+            dailyWage = Number(idbWage);
+          }
+          if (storageMode === 'memory') storageMode = 'IndexedDB';
+        } catch (e) {
+          console.warn('IndexedDB load failed:', e);
+        }
+      }
+
+      updateStorageUI(storageMode !== 'memory');
+    }
+
+    function updateStorageUI(ok) {
+      $('storageWarning').classList.toggle('hidden', ok);
+      $('storageStatusText').textContent = ok
+        ? `حالة الحفظ: نشط (${storageMode})`
+        : 'حالة الحفظ: مقيد من طرف المتصفح';
+    }
+
+    // -------- Helpers --------
+    function formatNumber(value) {
+      return Number(value).toLocaleString('en-US');
+    }
+
+    function escapeHTML(value) {
+      return String(value).replace(/[&<>"']/g, char => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+      })[char]);
+    }
+
+    function today() {
+      const date = new Date();
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    }
+
+    function showToast(message, icon = '✅') {
+      $('toastText').textContent = message;
+      $('toastIcon').textContent = icon;
+      const toast = $('toast');
+      toast.classList.remove('hidden');
+      clearTimeout(window.toastTimer);
+      window.toastTimer = setTimeout(() => toast.classList.add('hidden'), 2500);
+    }
+
+    function openModal(modal) {
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal(modal) {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // -------- Summary & Render --------
+    function updateSummary() {
+      const income = transactions.filter(t => t.type === 'income').reduce((s, t) => s + Number(t.amount), 0);
+      const expense = transactions.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0);
+      const balance = income - expense;
+
+      $('netBalanceValue').textContent = formatNumber(balance);
+      $('totalIncomeValue').textContent = formatNumber(income);
+      $('totalExpenseValue').textContent = formatNumber(expense);
+      $('txCountBadge').textContent = transactions.length;
+      $('btnDailyWageLabel').textContent = formatNumber(dailyWage);
+
+      const badge = $('balanceStatusBadge');
+      const dot = $('balanceStatusDot');
+      const text = $('balanceStatusText');
+      const glow = $('balanceGlow');
+
+      if (balance > 0) {
+        text.textContent = 'لديك رصيد إيجابي (ليك)';
+        badge.className = 'mt-2.5 inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-bold border border-emerald-500/30 bg-emerald-500/10 text-emerald-400';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        glow.className = 'absolute -top-12 -left-12 w-36 h-36 rounded-full blur-3xl opacity-20 bg-emerald-500 transition-colors duration-500 pointer-events-none';
+      } else if (balance < 0) {
+        text.textContent = 'الرصيد بالسالب (عليك)';
+        badge.className = 'mt-2.5 inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-bold border border-rose-500/30 bg-rose-500/10 text-rose-400';
+        dot.className = 'w-2 h-2 rounded-full bg-rose-400';
+        glow.className = 'absolute -top-12 -left-12 w-36 h-36 rounded-full blur-3xl opacity-20 bg-rose-5
